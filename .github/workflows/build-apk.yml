@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    tags: ['v*']          # e.g. git tag v1.0.1  ->  APK + GitHub Release
+    tags: ['v*']          # e.g. git tag v1.0.3  ->  APK + GitHub Release
 permissions:
   contents: write
 jobs:
@@ -28,13 +28,29 @@ jobs:
 
       - name: Capacitor + Android project
         run: |
-          [ -f package.json ] || npm init -
+          [ -f package.json ] || npm init -y
           npm i @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/browser@8 @capacitor/app@8 @capacitor-community/text-to-speech@8.0.0
           [ -f capacitor.config.json ] || [ -f capacitor.config.ts ] || npx cap init "Ganit Abhyaas" com.ganit.abhyaas --web-dir www
           [ -d android ] || npx cap add android
           npx cap sync android
-          sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="com.ganit.abhyaas"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
-          sed -i 's#</manifest>#<uses-permission android:name="android.permission.VIBRATE"/></manifest>#' android/app/src/main/AndroidManifest.xml
+          M=android/app/src/main/AndroidManifest.xml
+
+          # deep link for Google sign-in redirect
+          grep -q 'android:scheme="com.ganit.abhyaas"' $M || \
+            sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="com.ganit.abhyaas"/></intent-filter></activity>#' $M
+
+          # vibrate permission
+          grep -q 'android.permission.VIBRATE' $M || \
+            sed -i 's#</manifest>#<uses-permission android:name="android.permission.VIBRATE"/></manifest>#' $M
+
+          # FIX: Android 11+ package visibility. Without this the app cannot see
+          # the phone's TTS engine, so getSupportedVoices() returns [] and the
+          # "install voice data" screen cannot be launched.
+          grep -q 'android.intent.action.TTS_SERVICE' $M || \
+            sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent><action android:name="android.speech.tts.engine.INSTALL_TTS_DATA"/></intent><intent><action android:name="android.speech.tts.engine.CHECK_TTS_DATA"/></intent></queries><application#' $M
+
+          echo "---- manifest ----"; cat $M
+
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \".*\"/versionName \"$V\"/" android/app/build.gradle
 
       - name: Build release APK
