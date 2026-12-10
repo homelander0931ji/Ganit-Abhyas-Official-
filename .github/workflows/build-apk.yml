@@ -33,6 +33,8 @@ jobs:
           [ -f capacitor.config.json ] || [ -f capacitor.config.ts ] || npx cap init "Ganit Abhyaas" com.ganit.abhyaas --web-dir www
           [ -d android ] || npx cap add android
           npx cap sync android
+          sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="com.ganit.abhyaas"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.VIBRATE"/></manifest>#' android/app/src/main/AndroidManifest.xml
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \".*\"/versionName \"$V\"/" android/app/build.gradle
 
       - name: Build release APK
