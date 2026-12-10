@@ -28,8 +28,8 @@ jobs:
 
       - name: Capacitor + Android project
         run: |
-          [ -f package.json ] || npm init -y
-          npm i @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/browser@8 @capacitor/app@8
+          [ -f package.json ] || npm init -
+          npm i @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/browser@8 @capacitor/app@8 @capacitor-community/text-to-speech@8.0.0
           [ -f capacitor.config.json ] || [ -f capacitor.config.ts ] || npx cap init "Ganit Abhyaas" com.ganit.abhyaas --web-dir www
           [ -d android ] || npx cap add android
           npx cap sync android
